@@ -1,0 +1,170 @@
+# --------------------------------------------------------------------------------------
+# db.py
+# --------------------------------------------------------------------------------------
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+import chromadb
+from chromadb.utils.embedding_functions import OpenAIEmbeddingFunction
+
+
+from dotenv import load_dotenv
+import os
+load_dotenv()
+
+loader = PyPDFLoader("https://www.guidetojapanese.org/grammar_guide.pdf")
+pages = loader.load() # devolve um Document, envelopando a string
+pages =  [page.page_content for page in pages] # tiro a string de dentro do document
+
+text_splitter = RecursiveCharacterTextSplitter(
+    separators=[
+        "\n\n",
+        "\n",
+        # Separate by chapter and subchapter divisions, such as 3.1, 3.1.2, etc.
+        "\n[0-9]+\\.[0-9]+[^\\.]",
+        "\n[0-9]+\\.[0-9]+\\.[0-9]+",
+        "Vocabulary",
+        "Examples",
+
+        "\\.",
+        "。",
+        "!",
+        "\\?",
+        ";",
+        "\\s+",
+        "",
+    ],
+    chunk_size=1000,
+    chunk_overlap=200,
+    length_function=len,
+    is_separator_regex=True,
+)
+
+chunks = text_splitter.split_text("\n".join(pages))
+
+# delete tomorrow folder if it exists
+import shutil
+shutil.rmtree("./tomorrow", ignore_errors=True)
+
+docs = [Document(page_content=chunk) for chunk in chunks]
+db = Chroma.from_documents(docs, 
+                           OpenAIEmbeddings(model="text-embedding-3-large"), 
+                           persist_directory="./tomorrow")
+
+
+
+query = "How do I use the particle に?"
+docs = db.similarity_search(query)
+for doc in docs[:10]:
+    print(doc.page_content)
+    print("\n\n")
+
+
+
+
+
+# --------------------------------------------------------------------------------------
+# chat.py
+# --------------------------------------------------------------------------------------
+import gradio as gr
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+from chromadb.utils.embedding_functions import OpenAIEmbeddingFunction
+import chromadb
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def select_similar_chunks(user_query):
+    client = chromadb.PersistentClient(path="./tomorrow")
+    col = client.get_or_create_collection("langchain", 
+                                        embedding_function=OpenAIEmbeddingFunction(api_key=os.getenv('OPENAI_API_KEY'),
+                                                                                   model_name="text-embedding-3-large"))
+    results =  col.query(query_texts=[user_query], n_results=5)
+    return "\n\n".join(results['documents'][0])
+
+
+def prompt_llm(user_query, chunks, history):
+    history_convertion = []
+    for human, ai in history:
+        history_convertion.append(("human", human))
+        history_convertion.append(("ai", ai))
+
+    model = ChatOpenAI(openai_api_key=os.getenv('OPENAI_API_KEY'), temperature=.95, 
+                        model="gpt-4o"
+                       )
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "I want you to be an expert in Japanese grammar."),
+        *history_convertion,
+        ("user", "{user_query}"),
+        ("system", "The descriptions about Japanese grammar can be seen here: {cdd_info}. Use this info as your primary source. Keep your answers strict to the context of the Japanese Grammar given to you."
+          "Try to give examples from the guide to make your answers more accurate."),
+        ("system", "Answer into a maximum of 200 words."),
+        #("system", "Consider the following chat history: {history}.")
+    ])
+
+    chain = prompt | model 
+    
+    response = chain.invoke({
+        "user_query" : user_query,
+        "cdd_info" : chunks,
+        "history": history
+    })
+    return response.content
+
+
+def chat_now(message, history):
+    chunks = select_similar_chunks(message)
+    response = prompt_llm(message, chunks, history)
+    # print(f"These where the chunks used to find the answer: \n{chunks}\n\n")
+    # response = response + f"\n\n**These where the chunks used to find the answer:** \n{chunks}"
+    return response, chunks
+
+
+
+with gr.Blocks(title="Japanese Grammar Chatbot", theme=gr.themes.Soft()) as demo:
+    gr.Markdown("# Japanese Grammar Chatbot")
+    gr.Markdown("Ask questions about Japanese Grammar based on the Tae Kim's Guide to Japanese Grammar.")
+    
+    with gr.Row():
+        chatbot = gr.Chatbot(height=600)
+        chunks_display = gr.HTML(value="<div style='overflow-y: auto; min-height: 600px; background-color: #1f2937; border-radius: 10px;'><table style='width: 100%;'>" + "</table></div>", 
+                                 visible=True)
+
+    with gr.Row():
+        textbox = gr.Textbox(placeholder="Ask me Japanese Grammar Questions", container=False, scale=7)
+        submit_button = gr.Button("Submit")
+    
+    
+    clear = gr.ClearButton([textbox, chatbot])
+    
+    def process_input(input_text, history):
+        response, chunks = chat_now(input_text, history)
+        history.append((input_text, response))
+
+        chunks_list = chunks.split("\n\n")
+
+        chunk_html = "<div style='overflow-y: auto; height: 600px; background-color: #1f2937; border-radius: 10px;'><table style='width: 100%; border-radius: 10px;'>"
+        for chunk in chunks_list:
+            chunk_html += f"<tr><td>{chunk}</td></tr>"
+        chunk_html += "</table></div>"
+
+        return history, chunk_html, ""
+  
+    textbox.submit(process_input, [textbox, chatbot], [chatbot, chunks_display, textbox])
+    submit_button.click(process_input, [textbox, chatbot], [chatbot, chunks_display, textbox])
+    
+    examples = [
+        "How do I use the particle に?",
+        "What is the difference between は and が?",
+        "What is the meaning of ですか?",
+        "Whats the difference of polite and casual speech?"
+    ]
+    
+    gr.Examples(examples, textbox)
+
+demo.launch()

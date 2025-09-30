@@ -1,0 +1,11 @@
+env/
+.env
+__pycache__/
+tomorrow/
+.git/
+.vscode
+.idea/
+.github/
+libs/
+tools/
+apps/

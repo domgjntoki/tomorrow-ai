@@ -1,0 +1,21 @@
+Chunk [1]
+{"compileOnSave": false, "compilerOptions": {"rootDir": ".", "sourceMap": true, "declaration": false, "importHelpers": true, "strictNullChecks": true, "moduleResolution": "node"}}
+
+Chunk [2]
+{"compilerOptions": {"emitDecoratorMetadata": true, "experimentalDecorators": true, "target": "es2015", "module": "esnext", "lib": ["es2020", "dom"], "skipLibCheck": true}}
+
+Chunk [3]
+{"compilerOptions": {"skipDefaultLibCheck": true, "baseUrl": "."}}
+
+Chunk [4]
+{"compilerOptions": {"paths": {"@/artboard/*": ["apps/artboard/src/*"], "@/client/*": ["apps/client/src/*"], "@/server/*": ["apps/server/src/*"], "@reactive-resume/dto": ["libs/dto/src/index.ts"]}}}
+
+Chunk [5]
+{"compilerOptions": {"paths": {"@reactive-resume/hooks": ["libs/hooks/src/index.ts"], "@reactive-resume/parser": ["libs/parser/src/index.ts"]}}}
+
+Chunk [6]
+{"compilerOptions": {"paths": {"@reactive-resume/schema": ["libs/schema/src/index.ts"], "@reactive-resume/ui": ["libs/ui/src/index.ts"], "@reactive-resume/utils": ["libs/utils/src/index.ts"]}}}
+
+Chunk [7]
+{"exclude": ["node_modules", "dist", "tmp", ".nx"]}
+

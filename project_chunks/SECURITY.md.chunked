@@ -1,0 +1,20 @@
+Chunk [1]
+# Security Policy
+
+Chunk [2]
+## Supported Versions
+
+Chunk [3]
+| Version | Supported          |
+| ------- | ------------------ |
+| 4.x.x   | :white_check_mark: |
+| 3.x.x   | :x:                |
+| 2.x.x   | :x:                |
+| 1.x.x   | :x:                |
+
+Chunk [4]
+## Reporting a Vulnerability
+
+Chunk [5]
+Please raise an issue on GitHub to report any security vulnerabilities in the app. If the vulnerability is potentially lethal, email me about it on hello@amruthpillai.com.
+

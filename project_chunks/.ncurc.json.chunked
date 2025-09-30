@@ -1,0 +1,6 @@
+Chunk [1]
+{"$schema": "https://raw.githubusercontent.com/raineorshine/npm-check-updates/main/src/types/RunOptions.json", "upgrade": true, "install": "always", "packageManager": "pnpm"}
+
+Chunk [2]
+{"reject": ["eslint", "eslint-plugin-unused-imports", "@reactive-resume/*"]}
+

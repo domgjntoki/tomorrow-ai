@@ -1,0 +1,129 @@
+Chunk [1]
+# Contributing to Reactive Resume
+
+Chunk [2]
+## Getting the project set up locally
+
+Chunk [3]
+There are a number of Docker Compose examples that are suitable for a wide variety of deployment strategies depending on your use-case. All the examples can be found in the `tools/compose` folder.
+
+Chunk [4]
+To run the development environment of the application locally on your computer, please follow these steps:
+
+Chunk [5]
+#### Requirements
+
+- Docker (with Docker Compose)
+- Node.js 18 or higher (with pnpm)
+
+Chunk [6]
+### 1. Fork and Clone the Repository
+
+```sh
+git clone https://github.com/{your-github-username}/Reactive-Resume.git
+cd Reactive-Resume
+```
+
+### 2. Install dependencies
+
+```sh
+pnpm install
+```
+
+Chunk [7]
+### 3. Copy .env.example to .env
+
+```sh
+cp .env.example .env
+
+Chunk [8]
+```
+
+Please have a brief look over the environment variables and change them if necessary, for example, change the ports if you have a conflicting service running on your machine already.
+
+Chunk [9]
+### 4. Fire up all the required services through Docker Compose
+
+```sh
+docker compose -f tools/compose/development.yml --env-file .env -p reactive-resume up -d
+
+Chunk [10]
+```
+
+It should take just under half a minute for all the services to be booted up correctly. You can check the status of all services by running `docker compose -p reactive-resume ps`
+
+Chunk [11]
+### 5. Run the development server
+
+```sh
+pnpm prisma:migrate:dev
+pnpm dev
+
+Chunk [12]
+```
+
+Chunk [13]
+If everything went well, the frontend should be running on `http://localhost:5173` and the backend api should be accessible through `http://localhost:3000`. There is a proxy present to also route all
+
+Chunk [14]
+requests to `http://localhost:5173/api` directly to the API. If you need to change the `PORT` environment variable for the server, please make sure to update the `apps/client/proxy.conf.json` file as
+
+Chunk [15]
+well with the new endpoint.
+
+Chunk [16]
+You can also visit `http://localhost:3000/api/health`, the health check endpoint of the server to check if the server is running correctly, and it is able to connect to all it's dependent services.
+
+Chunk [17]
+The output of the health check endpoint should look like this:
+
+Chunk [18]
+```json
+{
+  "status": "ok",
+  "info": {
+    "database": { "status": "up" },
+    "storage": { "status": "up" },
+    "browser": { "status": "up", "version": "Chrome/119.0.6045.9" }
+  },
+  "error": {},
+
+Chunk [19]
+"details": {
+    "database": { "status": "up" },
+    "storage": { "status": "up" },
+    "browser": { "status": "up", "version": "Chrome/119.0.6045.9" }
+  }
+}
+
+Chunk [20]
+```
+
+---
+
+Chunk [21]
+## Pushing changes to the app
+
+Firstly, ensure that there is a GitHub Issue created for the feature or bugfix you are working on. If it does not exist, create an issue and assign it to yourself.
+
+Chunk [22]
+Once you are happy with the changes you've made locally, commit it to your repository. Note that the project makes use of Conventional Commits, so commit messages would have to be in a specific
+
+Chunk [23]
+format for it to be accepted. For example, a commit message to fix the translation on the homepage could look like:
+
+Chunk [24]
+```
+git commit -m "fix(homepage): fix typo on homepage in the faq section"
+
+Chunk [25]
+```
+
+It helps to be as descriptive as possible in commit messages so that users can be aware of the changes made by you.
+
+Chunk [26]
+Finally, create a pull request to merge the changes on your forked repository to the original repository hosted on AmruthPillai/Reactive-Resume. I can take a look at the changes you've made when I
+
+Chunk [27]
+have the time and have it merged onto the app.
+
